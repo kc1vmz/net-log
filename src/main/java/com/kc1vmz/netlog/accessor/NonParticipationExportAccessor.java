@@ -63,7 +63,7 @@ public class NonParticipationExportAccessor {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
             removeEventParticipants(members, eventParticipants);
             addNonParticipantRows(writer, members, locationDistricts);
-            return filename.substring(getTempReportDir().length());
+            return Paths.get(filename).getFileName().toString();
         } catch (Exception e) {
             logger.error("Exception caught generating report", e);
         }

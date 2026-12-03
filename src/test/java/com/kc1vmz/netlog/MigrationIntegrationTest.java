@@ -63,6 +63,9 @@ class MigrationIntegrationTest {
         registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + database);
     }
 
+    @org.junit.jupiter.api.io.TempDir
+    Path reportDownloads;
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -1281,6 +1284,30 @@ class MigrationIntegrationTest {
                 .isEqualTo("/report/Test%20Report.pdf");
     }
 
+    @Test
+    void missingReportDownloadLogsResolvedPathRequestAndException() throws Exception {
+        ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger)
+                org.slf4j.LoggerFactory.getLogger(UIController.class);
+        var captured = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        captured.start();
+        logger.addAppender(captured);
+        String originalTempDirectory = System.getProperty("java.io.tmpdir");
+        System.setProperty("java.io.tmpdir", reportDownloads.toString());
+        String url = "/archivedEvents-monthlyparticipationreport-pdf/section/11-2026/missing.pdf";
+        try {
+            mvc.perform(get(url)).andExpect(status().isInternalServerError());
+            assertThat(captured.list).hasSize(1);
+            var error = captured.list.get(0);
+            assertThat(error.getLevel()).isEqualTo(ch.qos.logback.classic.Level.ERROR);
+            assertThat(error.getFormattedMessage()).contains(url, reportDownloads.resolve("missing.pdf").toString());
+            assertThat(error.getThrowableProxy().getClassName()).isEqualTo("java.nio.file.NoSuchFileException");
+        } finally {
+            System.setProperty("java.io.tmpdir", originalTempDirectory);
+            logger.detachAppender(captured);
+            captured.stop();
+        }
+    }
+
     @TestFactory
     Stream<DynamicTest> reportsAndExportsGenerateDownloadableFiles() {
         List<String> routes = List.of(
@@ -1300,29 +1327,42 @@ class MigrationIntegrationTest {
                 "/archivedEvents-monthlyexport-action",
                 "/section-monthlynonparticipationexport-action",
                 "/section-quarterlynonparticipationexport-action");
-        return routes.stream().map(route -> DynamicTest.dynamicTest(route, () -> {
-            jdbc.update("UPDATE event SET state = ?, secure = ?, end_time = ? WHERE id = 'event'",
-                    EventState.SECURE.ordinal(), true, JdbcValues.parameter(START.plusHours(1)));
-            jdbc.update("UPDATE participant SET end_time = ? WHERE id = 'participant'",
-                    JdbcValues.parameter(START.plusHours(1)));
-            String location = mvc.perform(post(route)
-                            .param("sectionId", "section")
-                            .param("month", "11")
-                            .param("year", "2026")
-                            .param("quarter", "4")
-                            .param("type", "ALL"))
-                    .andExpect(status().isSeeOther())
-                    .andReturn().getResponse().getHeader("Location");
-            byte[] file = mvc.perform(get(location))
-                    .andExpect(status().isOk())
-                    .andExpect(header().exists("Content-Disposition"))
-                    .andReturn().getResponse().getContentAsByteArray();
-            assertThat(file.length).isGreaterThan(20);
-            if (location.endsWith(".pdf")) {
-                assertThat(new String(file, 0, 5, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
-            }
-            String filename = location.substring(location.lastIndexOf('/') + 1);
-            Files.deleteIfExists(Path.of(System.getProperty("java.io.tmpdir"), filename));
-        }));
+        return routes.stream().flatMap(route -> Stream.of(false, true).map(trailingSeparator ->
+                DynamicTest.dynamicTest(route + " trailing separator=" + trailingSeparator, () -> {
+                    Path directory = Files.createTempDirectory(reportDownloads, "report files ");
+                    String originalTempDirectory = System.getProperty("java.io.tmpdir");
+                    String tempDirectory = directory.toString() + (trailingSeparator ? java.io.File.separator : "");
+                    System.setProperty("java.io.tmpdir", tempDirectory);
+                    try {
+                        jdbc.update("UPDATE event SET state = ?, secure = ?, end_time = ? WHERE id = 'event'",
+                                EventState.SECURE.ordinal(), true, JdbcValues.parameter(START.plusHours(1)));
+                        jdbc.update("UPDATE participant SET end_time = ? WHERE id = 'participant'",
+                                JdbcValues.parameter(START.plusHours(1)));
+                        String location = mvc.perform(post(route)
+                                        .param("sectionId", "section")
+                                        .param("month", "11")
+                                        .param("year", "2026")
+                                        .param("quarter", "4")
+                                        .param("type", "ALL"))
+                                .andExpect(status().isSeeOther())
+                                .andReturn().getResponse().getHeader("Location");
+                        assertThat(location).doesNotContain("//", "%5C", "%2F");
+                        String filename = location.substring(location.lastIndexOf('/') + 1);
+                        assertThat(filename).matches("[a-f0-9-]+\\.(pdf|csv)");
+                        assertThat(Files.isRegularFile(directory.resolve(filename))).isTrue();
+                        byte[] file = mvc.perform(get(location))
+                                .andExpect(status().isOk())
+                                .andExpect(header().exists("Content-Disposition"))
+                                .andReturn().getResponse().getContentAsByteArray();
+                        assertThat(file).isEqualTo(Files.readAllBytes(directory.resolve(filename)));
+                        assertThat(file.length).isGreaterThan(20);
+                        if (location.endsWith(".pdf")) {
+                            assertThat(new String(file, 0, 5, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+                        }
+                    } finally {
+                        System.setProperty("java.io.tmpdir", originalTempDirectory);
+                    }
+                })));
+
     }
 }

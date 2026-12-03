@@ -65,7 +65,7 @@ public class SummaryExportAccessor {
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
             addEventRows(writer, eventParticipants, locationDistricts);
-            return filename.substring(getTempReportDir().length());
+            return Paths.get(filename).getFileName().toString();
         } catch (Exception e) {
             logger.error("Exception caught generating report", e);
         }

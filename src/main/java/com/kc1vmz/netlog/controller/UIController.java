@@ -35,6 +35,7 @@ import com.kc1vmz.netlog.web.ViewModels;
 
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -239,18 +240,29 @@ public class UIController {
         return ResponseEntity.status(303).location(WebUris.path("/archivedEvent-report-pdf/"+id+"/"+filename)).build();
     }
 
+    private Path resolveGeneratedFile(String directory, String filename) {
+        Path reportDirectory = Paths.get(directory).toAbsolutePath().normalize();
+        Path reportFile = reportDirectory.resolve(filename).normalize();
+        if (!reportDirectory.equals(reportFile.getParent())) {
+            throw new IllegalArgumentException("Report file must be inside its temporary directory");
+        }
+        return reportFile;
+    }
+
     @GetMapping(path = "/archivedEvent-report-pdf/{id}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadArchivedEventReport(HttpServletRequest request, @PathVariable String id, @PathVariable String filename) {
         Event event = eventAccessor.get(id);
 
+        Path downloadPath = null;
         try {
-            filename = reportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(reportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-%s-%s.pdf", event.getName(), event.getStartTime());
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -289,15 +301,17 @@ public class UIController {
     @GetMapping(path = "/archivedEvents-monthlyreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadArchivedEventMonthlyReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-MonthlySummaryReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -336,15 +350,17 @@ public class UIController {
     @GetMapping(path = "/archivedEvents-monthlyparticipationreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadArchivedEventMonthlyParticipationReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = participationReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(participationReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-MonthlyParticipationReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -405,15 +421,17 @@ public class UIController {
     @GetMapping(path = "/section-memberreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMemberReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-SectionMemberReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -443,15 +461,17 @@ public class UIController {
     @GetMapping(path = "/section-ntsreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMemberNTSReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-SectionMemberNTSReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -481,15 +501,17 @@ public class UIController {
     @GetMapping(path = "/section-racesreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMemberRACESReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-SectionMemberRACESReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -519,15 +541,17 @@ public class UIController {
     @GetMapping(path = "/section-skywarnreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMemberSkywarnReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-SectionMemberSkywarnReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -557,15 +581,17 @@ public class UIController {
     @GetMapping(path = "/section-leadershipreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMemberLeadershipReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-SectionMemberLeadershipReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -573,15 +599,17 @@ public class UIController {
     @GetMapping(path = "/archivedEvents-quarterlyreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadArchivedEventQuarterlyReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-QuarterlySummaryReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -620,15 +648,17 @@ public class UIController {
     @GetMapping(path = "/archivedEvents-quarterlyparticipationreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadArchivedEventQuarterlyParticipationReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = participationReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(participationReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-QuarterlyParticipationReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -884,15 +914,17 @@ public class UIController {
     @GetMapping(path = "/section-monthlynonparticipationreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionMonthlyNonParticipationReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = nonParticipationReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(nonParticipationReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-MonthlyNonParticipationReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -921,15 +953,17 @@ public class UIController {
 
     @GetMapping(path = "/section-quarterlynonparticipationreport-pdf/{sectionId}/{dateStr}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSectionQuarterlyNonParticipationReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = nonParticipationReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(nonParticipationReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-QuarterlyNonParticipationReport-%s-%s.pdf", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -1164,15 +1198,17 @@ public class UIController {
     @GetMapping(path = "/recurringEvents-report-pdf/{sectionId}/{filename}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadRecurringEventsReport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = participationReportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(participationReportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-EventSchedule-%s.pdf", section.getName());
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -2189,15 +2225,17 @@ public class UIController {
     @GetMapping(path = "/archivedEvents-monthlyexport-csv/{sectionId}/{dateStr}/{filename}", produces = "text/csv")
     public ResponseEntity<byte[]> downloadArchivedEventMonthlyExport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = summaryExportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(summaryExportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-MonthlySummaryExport-%s-%s.csv", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -2229,15 +2267,17 @@ public class UIController {
     @GetMapping(path = "/section-monthlynonparticipationexport-pdf/{sectionId}/{dateStr}/{filename}", produces = "text/csv")
     public ResponseEntity<byte[]> downloadSectionMonthlyNonParticipationExport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = nonParticipationExportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(nonParticipationExportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-MonthlyNonParticipationExport-%s-%s.csv", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -2269,15 +2309,17 @@ public class UIController {
     @GetMapping(path = "/section-quarterlynonparticipationexport-pdf/{sectionId}/{dateStr}/{filename}", produces = "text/csv")
     public ResponseEntity<byte[]> downloadSectionQuarterlyNonParticipationExport(HttpServletRequest request, @PathVariable String sectionId, @PathVariable String dateStr, @PathVariable String filename) {
 
+        Path downloadPath = null;
         try {
             Section section = sectionAccessor.get(sectionId);
-            filename = nonParticipationExportAccessor.getTempReportDir()+filename;
-            byte[] fileBytes = Files.readAllBytes(Paths.get(filename));
+            downloadPath = resolveGeneratedFile(nonParticipationExportAccessor.getTempReportDir(), filename);
+            byte[] fileBytes = Files.readAllBytes(downloadPath);
             String newFilename = String.format("NetLog-QuarterlyNonParticipationExport-%s-%s.csv", section.getName(), dateStr);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "attachment; filename=\""+newFilename+"\"")
                     .body(fileBytes);
         } catch (Exception e) {
+            logger.error("Unable to download generated file {} for request {}", downloadPath, request.getRequestURI(), e);
             return ResponseEntity.internalServerError().build();
         }
     }

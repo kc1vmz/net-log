@@ -82,6 +82,10 @@ class LoggingConfigurationTest {
         try {
             Logger logger = context.getLogger("netlog.test");
             for (int index = 0; index < 30; index++) {
+                if (index == 15) {
+                    // Logback throttles size checks; allow the next check after exceeding 1 KB.
+                    Thread.sleep(1100);
+                }
                 logger.info("rolling record {} {}", index, "x".repeat(300));
             }
         } finally {

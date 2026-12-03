@@ -144,7 +144,7 @@ public class ParticipationReportAccessor {
             }
 
             document.close();
-            return filename.substring(getTempReportDir().length());
+            return Paths.get(filename).getFileName().toString();
         } catch (Exception e) {
             logger.error("Exception caught creating Monthly Participant Report", e);
         }

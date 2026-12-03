@@ -99,7 +99,7 @@ public class RecurringEventReportAccessor {
                 }
             }
             document.close();
-            return filename.substring(getTempReportDir().length());
+            return Paths.get(filename).getFileName().toString();
         } catch (Exception e) {
             logger.error("Exception caught creating 309 report", e);
         }
