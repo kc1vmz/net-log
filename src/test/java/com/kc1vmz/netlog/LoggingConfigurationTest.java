@@ -102,7 +102,6 @@ class LoggingConfigurationTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void invalidDirectoryKeepsConsoleLoggingAvailableWithoutFatalLogbackErrors() throws Exception {
         Path file = directory.resolve("not-a-directory");
         Files.writeString(file, "existing file");
